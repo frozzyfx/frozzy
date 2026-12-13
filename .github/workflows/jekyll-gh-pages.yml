@@ -1,0 +1,42 @@
+name: Deploy FrozzyFX to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare portfolio
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          if [ -s index.html ]; then
+            cp index.html "$RUNNER_TEMP/site/index.html"
+          elif [ -s FrozzyFX.html ]; then
+            cp FrozzyFX.html "$RUNNER_TEMP/site/index.html"
+          else
+            echo "::error::Expected index.html or FrozzyFX.html in the repository root."
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - name: Deploy site
+        id: deployment
+        uses: actions/deploy-pages@v5
